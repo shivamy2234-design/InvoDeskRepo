@@ -1,0 +1,587 @@
+﻿@model InvoDesk.Models.Invoice
+
+@{
+    ViewData["Title"] = "Invoice Details";
+
+    decimal totalPaid = Model.Payments.Sum(p => p.Amount);
+    decimal remainingAmount = Model.GrandTotal - totalPaid;
+
+    string amountInWords = AmountInWords(Model.GrandTotal);
+}
+
+<div class="container-fluid mt-4 mb-5">
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Success"]
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["Error"]
+        </div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-4 invoice-actions">
+        <h3 class="mb-0">Invoice Details</h3>
+
+        <div class="d-flex gap-2">
+            <a asp-action="DownloadPdf" asp-route-id="@Model.Id"
+               class="btn btn-success">Download PDF</a>
+
+            <a asp-action="PrintPdf"
+               asp-route-id="@Model.Id"
+               target="_blank"
+               class="btn btn-dark">
+                Print Invoice
+            </a>
+
+            <a asp-action="Index" class="btn btn-secondary">Back</a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm invoice-card" id="invoiceDocument">
+        <div class="card-body p-4 p-md-5">
+
+            <div class="invoice-header text-center mb-4">
+                <h1>TAX INVOICE</h1>
+                <h3>@Model.Company?.CompanyName</h3>
+
+                <p class="mb-1">@Model.Company?.Address</p>
+                <p class="mb-1">
+                    @Model.Company?.City, @Model.Company?.State - @Model.Company?.Pincode
+                </p>
+                <p class="mb-1">
+                    Phone: @Model.Company?.Phone |
+                    Email: @Model.Company?.Email
+                </p>
+                <p class="mb-0">
+                    GSTIN: @Model.Company?.GSTIN |
+                    State Code: @GetStateCode(Model.Company?.GSTIN)
+                </p>
+            </div>
+
+            <div class="invoice-divider mb-4"></div>
+
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <div class="invoice-info">
+                        <h6>BILL TO</h6>
+                        <h5>@Model.Customer?.CustomerName</h5>
+
+                        <p>@Model.Customer?.Address</p>
+                        <p>
+                            @Model.Customer?.City, @Model.Customer?.State
+                            - @Model.Customer?.Pincode
+                        </p>
+                        <p>Phone: @Model.Customer?.Phone</p>
+                        <p>Email: @Model.Customer?.Email</p>
+                        <p>GSTIN: @Model.Customer?.GSTIN</p>
+                        <p class="mb-0">
+                            State Code: @GetStateCode(Model.Customer?.GSTIN)
+                        </p>
+                    </div>
+                </div>
+
+                <div class="col-md-6 mt-3 mt-md-0">
+                    <div class="invoice-info">
+                        <h6>INVOICE DETAILS</h6>
+
+                        <p><strong>Invoice No:</strong> @Model.InvoiceNumber</p>
+                        <p>
+                            <strong>Invoice Date:</strong>
+                            @Model.InvoiceDate.ToString("dd MMM yyyy")
+                        </p>
+                        <p>
+                            <strong>Due Date:</strong>
+                            @(Model.DueDate?.ToString("dd MMM yyyy") ?? "-")
+                        </p>
+                        <p class="mb-0">
+                            <strong>Status:</strong> @Model.Status
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="invoice-info mb-4">
+                <h6>PLACE OF SUPPLY</h6>
+                <p class="mb-1"><strong>State:</strong> @Model.Customer?.State</p>
+                <p class="mb-0">
+                    <strong>State Code:</strong>
+                    @GetStateCode(Model.Customer?.GSTIN)
+                </p>
+            </div>
+
+            <h6 class="invoice-section-title">ITEM DETAILS</h6>
+
+            <div class="table-responsive">
+                <table class="table invoice-table align-middle">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Product</th>
+                            <th>HSN</th>
+                            <th class="text-end">Qty</th>
+                            <th class="text-end">Rate</th>
+                            <th class="text-end">GST</th>
+                            <th class="text-end">Taxable Value</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @{
+                            int count = 1;
+                        }
+
+                        @foreach (var item in Model.InvoiceItems)
+                        {
+                            <tr>
+                                <td>@count</td>
+                                <td>@item.ProductName</td>
+                                <td>@(item.HSNCode ?? "-")</td>
+                                <td class="text-end">@item.Quantity.ToString("0.##")</td>
+                                <td class="text-end">₹@item.Price.ToString("N2")</td>
+                                <td class="text-end">@item.GSTRate%</td>
+                                <td class="text-end">₹@item.TaxableAmount.ToString("N2")</td>
+                                <td class="text-end fw-semibold">
+                                    ₹@item.TotalAmount.ToString("N2")
+                                </td>
+                            </tr>
+
+                            count++;
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="row justify-content-end mt-4">
+                <div class="col-md-5 col-lg-4">
+                    <table class="table total-table">
+                        <tr>
+                            <td>Subtotal</td>
+                            <td class="text-end">₹@Model.SubTotal.ToString("N2")</td>
+                        </tr>
+                        <tr>
+                            <td>Discount</td>
+                            <td class="text-end">₹@Model.Discount.ToString("N2")</td>
+                        </tr>
+                        <tr>
+                            <td>Taxable Amount</td>
+                            <td class="text-end">₹@Model.TaxableAmount.ToString("N2")</td>
+                        </tr>
+
+                        @if (Model.IGST > 0)
+                        {
+                            <tr>
+                                <td>IGST</td>
+                                <td class="text-end">₹@Model.IGST.ToString("N2")</td>
+                            </tr>
+                        }
+                        else
+                        {
+                            <tr>
+                                <td>CGST</td>
+                                <td class="text-end">₹@Model.CGST.ToString("N2")</td>
+                            </tr>
+                            <tr>
+                                <td>SGST</td>
+                                <td class="text-end">₹@Model.SGST.ToString("N2")</td>
+                            </tr>
+                        }
+
+                        <tr class="grand-total">
+                            <th>Grand Total</th>
+                            <th class="text-end">₹@Model.GrandTotal.ToString("N2")</th>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <div class="amount-words mb-4">
+                <strong>Amount Chargeable in Words:</strong>
+                @amountInWords
+            </div>
+
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <div class="invoice-info h-100">
+                        <h6>PAYMENT SUMMARY</h6>
+
+                        <table class="table payment-table mb-0">
+                            <tr>
+                                <td>Invoice Amount</td>
+                                <td class="text-end">
+                                    ₹@Model.GrandTotal.ToString("N2")
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Total Paid</td>
+                                <td class="text-end text-success">
+                                    ₹@totalPaid.ToString("N2")
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Balance Due</td>
+                                <td class="text-end text-danger">
+                                    ₹@remainingAmount.ToString("N2")
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Payment Status</td>
+                                <td class="text-end fw-bold">@Model.Status</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="col-md-6 mt-3 mt-md-0">
+                    <div class="invoice-info h-100">
+                        <h6>BANK DETAILS</h6>
+
+                        <p><strong>Bank Name:</strong> @Model.Company?.BankName</p>
+                        <p><strong>Account Number:</strong> @Model.Company?.AccountNumber</p>
+                        <p><strong>IFSC:</strong> @Model.Company?.IFSC</p>
+                        <p class="mb-0"><strong>UPI ID:</strong> @Model.Company?.UPI</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mt-5">
+                <div class="col-md-7">
+                    @if (!string.IsNullOrWhiteSpace(Model.Company?.TermsAndConditions))
+                    {
+                        <h6 class="invoice-section-title">TERMS & CONDITIONS</h6>
+                        <p class="terms-text">@Model.Company.TermsAndConditions</p>
+                    }
+                </div>
+
+                <div class="col-md-5 text-md-end mt-4 mt-md-0">
+                    <div class="signature-area">
+                        <p>For @Model.Company?.CompanyName</p>
+                        <div class="signature-line"></div>
+
+                        <strong>@Model.Company?.AuthorizedSignatoryName</strong>
+                        <p class="mb-0">Authorized Signatory</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mt-4 payment-history invoice-actions">
+        <div class="card-body p-4">
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">Payment History</h5>
+
+                @if (Model.Status == "Draft")
+                {
+                    <form asp-action="MarkAsIssued" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+
+                        <button type="submit" class="btn btn-primary">
+                            Mark as Issued
+                        </button>
+                    </form>
+                }
+                else if (remainingAmount > 0)
+                {
+                    <a asp-action="AddPayment"
+                       asp-route-id="@Model.Id"
+                       class="btn btn-success">
+                        Record Payment
+                    </a>
+                }
+            </div>
+
+            @if (Model.Payments.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>Payment Date</th>
+                                <th>Amount</th>
+                                <th>Payment Method</th>
+                                <th>Transaction Reference</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @{
+                                int paymentCount = 1;
+                            }
+
+                            @foreach (var payment in Model.Payments.OrderByDescending(p => p.PaymentDate))
+                            {
+                                <tr>
+                                    <td>@paymentCount</td>
+                                    <td>@payment.PaymentDate.ToString("dd MMM yyyy")</td>
+                                    <td>₹@payment.Amount.ToString("N2")</td>
+                                    <td>@payment.PaymentMethod</td>
+                                    <td>@payment.TransactionReference</td>
+                                    <td>@payment.Notes</td>
+                                </tr>
+
+                                paymentCount++;
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <p class="text-muted mb-0">No payments recorded yet.</p>
+            }
+        </div>
+    </div>
+
+</div>
+
+@functions {
+    private static string GetStateCode(string? gstin)
+    {
+        if (!string.IsNullOrWhiteSpace(gstin) && gstin.Length >= 2)
+        {
+            return gstin.Substring(0, 2);
+        }
+
+        return "-";
+    }
+
+    private static string AmountInWords(decimal amount)
+    {
+        amount = Math.Round(amount, 2);
+
+        long rupees = (long)amount;
+        int paise = (int)Math.Round((amount - rupees) * 100);
+
+        string result = NumberToWords(rupees) + " Rupees";
+
+        if (paise > 0)
+        {
+            result += " and " + NumberToWords(paise) + " Paise";
+        }
+
+        return result + " Only";
+    }
+
+    private static string NumberToWords(long number)
+    {
+        string[] ones =
+        {
+            "Zero", "One", "Two", "Three", "Four",
+            "Five", "Six", "Seven", "Eight", "Nine",
+            "Ten", "Eleven", "Twelve", "Thirteen",
+            "Fourteen", "Fifteen", "Sixteen",
+            "Seventeen", "Eighteen", "Nineteen"
+        };
+
+        string[] tens =
+        {
+            "", "", "Twenty", "Thirty", "Forty",
+            "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"
+        };
+
+        if (number < 20)
+            return ones[number];
+
+        if (number < 100)
+            return tens[number / 10] +
+                (number % 10 > 0 ? " " + ones[number % 10] : "");
+
+        if (number < 1000)
+            return ones[number / 100] + " Hundred" +
+                (number % 100 > 0 ? " " + NumberToWords(number % 100) : "");
+
+        if (number < 100000)
+            return NumberToWords(number / 1000) + " Thousand" +
+                (number % 1000 > 0 ? " " + NumberToWords(number % 1000) : "");
+
+        if (number < 10000000)
+            return NumberToWords(number / 100000) + " Lakh" +
+                (number % 100000 > 0 ? " " + NumberToWords(number % 100000) : "");
+
+        return NumberToWords(number / 10000000) + " Crore" +
+            (number % 10000000 > 0 ? " " + NumberToWords(number % 10000000) : "");
+    }
+}
+
+<style>
+    .invoice-card {
+        max-width: 1200px;
+        margin: auto;
+        color: #303846;
+        border-radius: 8px;
+    }
+
+    .invoice-header {
+        background: #183b66;
+        color: white;
+        padding: 25px 15px;
+        border-radius: 6px;
+    }
+
+    .invoice-header h1 {
+        font-size: 25px;
+        font-weight: 800;
+        letter-spacing: 2px;
+        margin-bottom: 12px;
+    }
+
+    .invoice-header h3 {
+        font-weight: 700;
+        margin-bottom: 10px;
+    }
+
+    .invoice-header p {
+        font-size: 13px;
+    }
+
+    .invoice-divider {
+        height: 2px;
+        background: #183b66;
+    }
+
+    .invoice-info {
+        background: #f8fafc;
+        border: 1px solid #e0e6ee;
+        border-radius: 6px;
+        padding: 18px;
+    }
+
+    .invoice-info h6,
+    .invoice-section-title {
+        color: #183b66;
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 0.6px;
+        margin-bottom: 13px;
+    }
+
+    .invoice-info h5 {
+        font-weight: 700;
+    }
+
+    .invoice-info p {
+        font-size: 13px;
+        margin-bottom: 7px;
+    }
+
+    .invoice-table {
+        border: 1px solid #dfe5ec;
+    }
+
+    .invoice-table thead th {
+        background: #183b66;
+        color: white;
+        font-size: 12px;
+        padding: 12px 9px;
+        white-space: nowrap;
+    }
+
+    .invoice-table tbody td {
+        font-size: 12px;
+        padding: 12px 9px;
+    }
+
+    .total-table td,
+    .total-table th {
+        padding: 9px 10px;
+        font-size: 13px;
+    }
+
+    .grand-total {
+        background: #183b66;
+        color: white;
+        font-size: 15px;
+    }
+
+    .amount-words {
+        background: #f0f4f9;
+        border-left: 4px solid #183b66;
+        padding: 13px 15px;
+        font-size: 13px;
+    }
+
+    .payment-table td {
+        font-size: 13px;
+        padding: 9px 5px;
+    }
+
+    .terms-text {
+        white-space: pre-line;
+        font-size: 13px;
+    }
+
+    .signature-area {
+        margin-top: 35px;
+    }
+
+    .signature-line {
+        border-top: 1px solid #555;
+        width: 190px;
+        margin: 35px 0 8px auto;
+    }
+
+    @@media print {
+        @@page {
+            size: A4;
+            margin: 12mm;
+        }
+
+        body {
+            background: white !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        body * {
+            visibility: hidden !important;
+        }
+
+        #invoiceDocument,
+        #invoiceDocument * {
+            visibility: visible !important;
+        }
+
+        #invoiceDocument {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            max-width: none;
+            margin: 0;
+            border: none !important;
+            box-shadow: none !important;
+        }
+
+        #invoiceDocument .card-body {
+            padding: 0 !important;
+        }
+
+        .invoice-actions {
+            display: none !important;
+        }
+
+        .invoice-table thead {
+            display: table-header-group;
+        }
+
+        .invoice-table tr,
+        .invoice-info,
+        .total-table,
+        .amount-words,
+        .signature-area {
+            break-inside: avoid;
+        }
+    }
+</style>

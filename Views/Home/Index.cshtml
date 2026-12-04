@@ -1,0 +1,161 @@
+﻿
+@model InvoDesk.ViewModels.DashboardViewModel
+
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold">Dashboard</h2>
+            <p class="text-muted mb-0">Welcome to InvoDesk</p>
+        </div>
+
+        <a asp-controller="Invoice" asp-action="Create" class="btn btn-primary">
+            + Create Invoice
+        </a>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-md-6 col-xl">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Total Invoices</p>
+                    <h3 class="fw-bold">@Model.TotalInvoices</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Total Sales</p>
+                    <h3 class="fw-bold text-primary">₹@Model.TotalSales.ToString("N2")</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Total Received</p>
+                    <h3 class="fw-bold text-success">₹@Model.TotalReceived.ToString("N2")</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Pending Amount</p>
+                    <h3 class="fw-bold text-danger">₹@Model.PendingAmount.ToString("N2")</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Paid Invoices</p>
+                    <h3 class="fw-bold text-success">@Model.PaidInvoices</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mt-4">
+        <div class="card-body">
+            <h5 class="fw-bold mb-3">Monthly Sales Summary</h5>
+
+            <div class="row g-3 align-items-end">
+                @foreach (var month in Model.MonthlySales)
+                {
+                    var maxSales = Model.MonthlySales.Max(m => m.TotalSales);
+                    var height = maxSales > 0
+                        ? (double)(month.TotalSales / maxSales) * 100
+                        : 0;
+
+                    <div class="col">
+                        <div class="text-center">
+                            <small class="text-muted">₹@month.TotalSales.ToString("N0")</small>
+                            <div class="bg-light rounded mt-2 d-flex align-items-end"
+                                 style="height: 150px;">
+                                <div class="bg-primary rounded w-100"
+                                     style="height: @height%; min-height: @(month.TotalSales > 0 ? "5px" : "0");">
+                                </div>
+                            </div>
+                            <small class="text-muted d-block mt-2">@month.Month</small>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mt-4">
+        <div class="card-body">
+            <h5 class="fw-bold mb-3">Recent Invoices</h5>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Invoice No.</th>
+                            <th>Customer</th>
+                            <th>Date</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @if (Model.RecentInvoices.Any())
+                        {
+                            @foreach (var invoice in Model.RecentInvoices)
+                            {
+                                <tr>
+                                    <td>@invoice.InvoiceNumber</td>
+                                    <td>@invoice.Customer?.CustomerName</td>
+                                    <td>@invoice.InvoiceDate.ToString("dd MMM yyyy")</td>
+                                    <td>₹@invoice.GrandTotal.ToString("N2")</td>
+                                    <td>
+                                        @{
+                                         string statusClass = invoice.Status switch
+                                          {
+                                             "Draft" => "bg-secondary",
+                                             "Unpaid" => "bg-warning text-dark",
+                                                "Partially Paid" => "bg-info text-dark",
+                                             "Paid" => "bg-success",
+                                             _ => "bg-secondary"
+                                                };
+                                        }
+
+                                <span class="badge @statusClass">@invoice.Status</span>
+                                    </td>
+                                    <td>
+                                        <a asp-controller="Invoice"
+                                           asp-action="Details"
+                                           asp-route-id="@invoice.Id"
+                                           class="btn btn-sm btn-outline-primary">
+                                            View
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center text-muted">
+                                    No invoices found.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

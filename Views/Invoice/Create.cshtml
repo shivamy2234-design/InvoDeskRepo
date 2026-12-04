@@ -1,0 +1,274 @@
+﻿@model InvoDesk.ViewModels.InvoiceCreateViewModel
+
+@{
+    ViewData["Title"] = "Create Invoice";
+}
+
+<div class="container mt-4">
+    <h2 class="mb-4">Create Invoice</h2>
+
+    <form asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+
+        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="CustomerId" class="form-label">Customer</label>
+                        <select asp-for="CustomerId" asp-items="Model.Customers" class="form-select">
+                             <option value="">Select Customer</option>
+                        </select>
+                        <span asp-validation-for="CustomerId" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-3 mb-3">
+                        <label asp-for="InvoiceDate" class="form-label">Invoice Date</label>
+                        <input asp-for="InvoiceDate" type="date" class="form-control" />
+                    </div>
+
+                    <div class="col-md-3 mb-3">
+                        <label asp-for="DueDate" class="form-label">Due Date</label>
+                        <input asp-for="DueDate" type="date" class="form-control" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5>Invoice Items</h5>
+                    <button type="button" id="addItem" class="btn btn-success btn-sm">
+                        Add Product
+                    </button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 65%">Product</th>
+                                <th style="width: 20%">Quantity</th>
+                                <th style="width: 15%">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="invoiceItems">
+                            <tr>
+                                <td>
+                                   <select name="Items[0].ProductId" class="form-select product-select" required>
+                                        <option value="">Select Product</option>
+                                            @foreach (var product in Model.ProductDetails)
+                                            {
+                                              <option value="@product.Id"
+                                               data-price="@product.Price"
+                                              data-gst="@product.GSTRate">
+                                             @product.ProductName
+                                            </option>
+                                            }
+                                    </select>
+                                </td>
+                                <td>
+                                    <input type="number" name="Items[0].Quantity"
+                                    class="form-control quantity-input"
+                                     min="1" step="1" value="1" required />
+                                </td>
+                                <td>
+                                    <button type="button" class="btn btn-danger btn-sm removeItem">
+                                        Remove
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="row justify-content-end mt-4">
+    <div class="col-md-5">
+        <table class="table table-bordered">
+            <tr>
+                <th>Subtotal</th>
+                <td class="text-end" id="subTotal">₹0.00</td>
+            </tr>
+            <tr>
+                <th>Discount</th>
+                <td class="text-end" id="discountAmount">₹0.00</td>
+            </tr>
+            <tr>
+                <th>Taxable Amount</th>
+                <td class="text-end" id="taxableAmount">₹0.00</td>
+            </tr>
+            <tr>
+                <th>Total GST</th>
+                <td class="text-end" id="totalGST">₹0.00</td>
+            </tr>
+            <tr class="table-primary">
+                <th>Grand Total</th>
+                <th class="text-end" id="grandTotal">₹0.00</th>
+            </tr>
+        </table>
+    </div>
+</div>  
+
+                <div class="row justify-content-end">
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="Discount" class="form-label">Discount (₹)</label>
+                        <input asp-for="Discount" type="number" min="0" step="0.01"
+                               class="form-control" value="0" />
+                        <span asp-validation-for="Discount" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Notes" class="form-label">Notes</label>
+                    <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Save Invoice</button>
+        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+       
+let itemIndex = 1;
+
+const tbody = document.getElementById("invoiceItems");
+const addButton = document.getElementById("addItem");
+const discountInput = document.getElementById("Discount");
+
+function formatAmount(amount) {
+    return "₹" + amount.toFixed(2);
+}
+
+function calculateInvoice() {
+    let subTotal = 0;
+    let totalGST = 0;
+
+    const rows = tbody.querySelectorAll("tr");
+
+    rows.forEach(row => {
+        const select = row.querySelector(".product-select");
+        const quantityInput = row.querySelector(".quantity-input");
+
+        const option = select.selectedOptions[0];
+
+        const price = Number(option?.dataset.price || 0);
+        const gstRate = Number(option?.dataset.gst || 0);
+        const quantity = Number(quantityInput.value || 0);
+
+        const amount = price * quantity;
+
+        subTotal += amount;
+    });
+
+    let discount = Number(discountInput.value || 0);
+    discount = Math.max(0, Math.min(discount, subTotal));
+
+    let taxableAmount = subTotal - discount;
+
+    rows.forEach(row => {
+        const select = row.querySelector(".product-select");
+        const quantityInput = row.querySelector(".quantity-input");
+        const option = select.selectedOptions[0];
+
+        const price = Number(option?.dataset.price || 0);
+        const gstRate = Number(option?.dataset.gst || 0);
+        const quantity = Number(quantityInput.value || 0);
+
+        const lineAmount = price * quantity;
+
+        const lineDiscount = subTotal > 0
+            ? discount * lineAmount / subTotal
+            : 0;
+
+        const lineTaxable = lineAmount - lineDiscount;
+
+        totalGST += lineTaxable * gstRate / 100;
+    });
+
+    document.getElementById("subTotal").textContent = formatAmount(subTotal);
+    document.getElementById("discountAmount").textContent = formatAmount(discount);
+    document.getElementById("taxableAmount").textContent = formatAmount(taxableAmount);
+    document.getElementById("totalGST").textContent = formatAmount(totalGST);
+    document.getElementById("grandTotal").textContent = formatAmount(taxableAmount + totalGST);
+}
+
+function updateIndexes() {
+    const rows = tbody.querySelectorAll("tr");
+
+    rows.forEach((row, index) => {
+        row.querySelector(".product-select").name = `Items[${index}].ProductId`;
+        row.querySelector(".quantity-input").name = `Items[${index}].Quantity`;
+    });
+}
+
+addButton.addEventListener("click", function () {
+    const row = document.createElement("tr");
+
+    row.innerHTML = `
+        <td>
+            <select class="form-select product-select" required>
+                <option value="">Select Product</option>
+                @foreach (var product in Model.ProductDetails)
+                {
+                    <option value="@product.Id"
+                            data-price="@product.Price"
+                            data-gst="@product.GSTRate">
+                        @product.ProductName
+                    </option>
+                }
+            </select>
+        </td>
+        <td>
+            <input type="number" class="form-control quantity-input"
+                min="1" step="1" value="1" required />
+        </td>
+        <td>
+            <button type="button" class="btn btn-danger btn-sm removeItem">
+                Remove
+            </button>
+        </td>
+    `;
+
+    tbody.appendChild(row);
+    updateIndexes();
+    calculateInvoice();
+});
+
+tbody.addEventListener("change", function (e) {
+    if (e.target.classList.contains("product-select")) {
+        calculateInvoice();
+    }
+});
+
+tbody.addEventListener("input", function (e) {
+    if (e.target.classList.contains("quantity-input")) {
+        calculateInvoice();
+    }
+});
+
+tbody.addEventListener("click", function (e) {
+    if (e.target.classList.contains("removeItem")) {
+        if (tbody.querySelectorAll("tr").length > 1) {
+            e.target.closest("tr").remove();
+            updateIndexes();
+            calculateInvoice();
+        }
+    }
+});
+
+discountInput.addEventListener("input", calculateInvoice);
+
+document.querySelector("form").addEventListener("submit", updateIndexes);
+
+calculateInvoice();
+
+    </script>
+}

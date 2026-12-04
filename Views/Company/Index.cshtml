@@ -1,0 +1,120 @@
+﻿@model InvoDesk.Models.Company
+
+@{
+    ViewData["Title"] = "Company Profile";
+}
+
+<div class="container mt-4">
+    <h2>Company Profile</h2>
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Success"]
+        </div>
+    }
+    <p class="text-muted">Enter your business details</p>
+
+    <form asp-controller="Company" asp-action="Save" method="post">
+
+        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+
+        <div class="row">
+
+            <div class="col-md-6 mb-3">
+                <label asp-for="CompanyName" class="form-label">Company Name</label>
+                <input asp-for="CompanyName" class="form-control" />
+                <span asp-validation-for="CompanyName" class="text-danger"></span>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label asp-for="GSTIN" class="form-label">GSTIN</label>
+                <input asp-for="GSTIN" class="form-control" />
+            </div>
+
+            <div class="col-md-12 mb-3">
+                <label asp-for="Address" class="form-label">Address</label>
+                <input asp-for="Address" class="form-control" />
+                <span asp-validation-for="Address" class="text-danger"></span>
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <label asp-for="City" class="form-label">City</label>
+                <input asp-for="City" class="form-control" />
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <label asp-for="State" class="form-label">State</label>
+                <input asp-for="State" class="form-control" />
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <label asp-for="Pincode" class="form-label">Pincode</label>
+                <input asp-for="Pincode" class="form-control" />
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label asp-for="Phone" class="form-label">Phone</label>
+                <input asp-for="Phone" class="form-control" />
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label asp-for="Email" class="form-label">Email</label>
+                <input asp-for="Email" class="form-control" />
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label asp-for="BankName" class="form-label">Bank Name</label>
+                <input asp-for="BankName" class="form-control" />
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label asp-for="AccountNumber" class="form-label">Account Number</label>
+                <input asp-for="AccountNumber" class="form-control" />
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label asp-for="IFSC" class="form-label">IFSC Code</label>
+                <input asp-for="IFSC" class="form-control" />
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label asp-for="UPI" class="form-label">UPI ID</label>
+                <input asp-for="UPI" class="form-control" />
+            </div>
+            <div class="col-md-6 mb-3">
+    <label asp-for="AuthorizedSignatoryName" class="form-label">
+        Authorized Signatory Name
+    </label>
+    <input asp-for="AuthorizedSignatoryName" class="form-control" />
+</div>
+
+<div class="col-md-12 mb-3">
+    <label asp-for="TermsAndConditions" class="form-label">
+        Terms & Conditions
+    </label>
+    <textarea asp-for="TermsAndConditions"
+              class="form-control"
+              rows="4"
+              placeholder="Enter invoice terms and conditions"></textarea>
+</div>
+        </div>
+
+        <div class="d-flex gap-2">
+    <button type="submit" class="btn btn-primary">
+        Save Company Details
+    </button>
+
+    <a asp-controller="Home"
+       asp-action="Index"
+       class="btn btn-secondary">
+        Back to Dashboard
+    </a>
+</div>
+
+    </form>
+
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,63 @@
+﻿@model List<InvoDesk.Models.Product>
+
+@{
+    ViewData["Title"] = "Products";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Products</h2>
+        <a asp-action="Create" class="btn btn-primary">Add Product</a>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>HSN</th>
+                        <th>Price</th>
+                        <th>GST</th>
+                        <th>Unit</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var product in Model)
+                    {
+                        <tr>
+                            <td>@product.ProductName</td>
+                            <td>@product.HSNCode</td>
+                            <td>₹@product.Price</td>
+                            <td>@product.GSTRate%</td>
+                            <td>@product.Unit</td>
+                            <td>
+                                <a asp-action="Edit" asp-route-id="@product.Id"
+                                   class="btn btn-sm btn-warning">Edit</a>
+
+                                <form asp-action="Delete" asp-route-id="@product.Id"
+                                      method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-danger"
+                                            onclick="return confirm('Delete this product?')">
+                                        Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+            @if (!Model.Any())
+            {
+                <p class="text-center text-muted">No products added yet.</p>
+            }
+        </div>
+    </div>
+</div>
